@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoMind - 潜意识对齐</title>
+    <style>
+        /* 治愈系马卡龙配色 */
+        :root {
+            --bg-color: #FFF9FA; 
+            --text-main: #555555; 
+            --text-sub: #9E9494;
+            --macaron-pink: #FFD1DC;
+            --macaron-blue: #C7CEEA;
+            --macaron-green: #E2F0CB;
+            --macaron-yellow: #FFF1CD;
+            --card-bg: #FFFFFF;
+        }
+
+        body {
+            margin: 0; padding: 0; background-color: #f7f7f7; 
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            display: flex; justify-content: center; height: 100vh; overflow: hidden; color: var(--text-main);
+        }
+
+        .app {
+            width: 100%; max-width: 400px; height: 100%; background-color: var(--bg-color);
+            position: relative; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+        }
+
+        /* 头部排版变精致 */
+        .header { padding: 30px 20px 15px; font-size: 18px; font-weight: 600; letter-spacing: 0.5px;}
+        .header-sub { font-size: 12px; color: var(--text-sub); margin-top: 6px; font-weight: normal; letter-spacing: 0; }
+        .editable-name { color: #ff8fa3; cursor: pointer; border-bottom: 1px dashed #ff8fa3; }
+
+        /* 内容区 */
+        .content { flex: 1; overflow-y: auto; padding: 0 20px 90px; }
+        .panel { display: none; animation: fadeIn 0.3s ease; }
+        .panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 习惯大卡片变得更轻盈 */
+        .habit-card {
+            background: var(--card-bg); border-radius: 16px; padding: 20px; margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02); border-top: 4px solid var(--macaron-pink);
+            position: relative;
+        }
+        .habit-title { 
+            font-size: 15px; font-weight: bold; margin-bottom: 15px; 
+            display: flex; align-items: center; justify-content: space-between;
+            color: #333;
+        }
+        
+        /* 删除按钮基础样式 */
+        .btn-delete {
+            background: none; border: none; color: #dcdcdc; cursor: pointer;
+            font-size: 14px; padding: 4px; transition: color 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-delete:hover { color: #ff8fa3; }
+
+        /* 脚本小项 */
+        .script-item {
+            background: #fcfcfc; border: 1px solid #f2f2f2; border-radius: 10px; 
+            padding: 12px 12px 12px 15px; margin-bottom: 12px; position: relative;
+        }
+        .script-text { font-size: 13px; line-height: 1.6; color: #666; margin-bottom: 12px; padding-right: 15px;}
+        .btn-checkin {
+            width: 100%; background: var(--macaron-pink); border: none; padding: 10px; border-radius: 16px;
+            font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text-main); transition: transform 0.2s, opacity 0.2s;
+        }
+        .btn-checkin:active { transform: scale(0.98); }
+
+        /* 添加按钮 */
+        .btn-add-script { width: 100%; background: transparent; border: 1px dashed #e0e0e0; padding: 10px; border-radius: 10px; color: #999; cursor: pointer; font-size: 12px; margin-top: 5px; transition: background 0.2s;}
+        .btn-add-script:active { background: #f9f9f9; }
+        .btn-add-habit { width: 100%; background: var(--macaron-blue); border: none; padding: 14px; border-radius: 16px; color: var(--text-main); font-weight: 600; font-size: 14px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(199, 206, 234, 0.4); cursor: pointer;}
+
+        /* 表单与下拉框缩放 */
+        select, textarea {
+            width: 100%; box-sizing: border-box; border: 1.5px solid #eaeaea; border-radius: 10px; padding: 12px;
+            font-size: 13px; font-family: inherit; color: var(--text-main); margin-bottom: 15px; outline: none; background: #fafafa;
+        }
+        textarea { resize: none; height: 90px; line-height: 1.5;}
+        select:focus, textarea:focus { border-color: var(--macaron-blue); background: #fff;}
+        .btn-submit { width: 100%; background: var(--macaron-green); border: none; padding: 14px; border-radius: 16px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text-main);}
+
+        /* 总结页时间轴 & 热力图精致化 */
+        .summary-box { border-left: 2px solid var(--macaron-yellow); padding-left: 15px; margin-bottom: 30px; position: relative;}
+        .summary-habit-name { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #444; }
+        .summary-tag { display: inline-block; background: #f5f5f5; padding: 5px 10px; border-radius: 6px; font-size: 11px; color: #777; margin: 0 6px 6px 0; }
+        
+        .timeline-item { position: relative; padding-left: 12px; margin-bottom: 12px; display: flex; flex-direction: column;}
+        .timeline-item::before { content: ''; position: absolute; left: -19px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--macaron-blue); border: 2px solid #fff;}
+        .timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;}
+        .timeline-date { font-size: 11px; color: #a0a0a0; }
+        .timeline-text { font-size: 13px; line-height: 1.5; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #f2f2f2; color: #555;}
+
+        .heatmap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+        .heat-box { width: 10px; height: 10px; border-radius: 2px; background-color: #f0f0f0; }
+        .heat-active { background-color: #ff9eb5; }
+
+        /* 底部导航变小巧 */
+        .nav {
+            position: absolute; bottom: 0; width: 100%; height: 65px;
+            background: rgba(255, 255, 255, 0.96); border-top: 1px solid #f5f5f5;
+            display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom);
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: var(--text-sub); cursor: pointer; flex: 1; transition: 0.3s; }
+        .nav-icon { font-size: 20px; margin-bottom: 3px; filter: grayscale(100%); opacity: 0.5; transition: 0.3s; }
+        .nav-item.active { color: #ff8fa3; font-weight: bold; }
+        .nav-item.active .nav-icon { filter: grayscale(0%); opacity: 1; transform: translateY(-2px) scale(1.05); }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <!-- 头部：字号缩小，更显精致 -->
+    <div class="header" id="page-title">
+        早安，<span class="editable-name" onclick="changeUserName()" id="display-name">真正的我</span>
+        <div class="header-sub" id="header-subtitle">大脑是你的玩具，今天也要对自己喊话 🌻</div>
+    </div>
+
+    <div class="content">
+        <!-- 模块一：习惯与脚本池 -->
+        <div id="tab-scripts" class="panel active">
+            <button class="btn-add-habit" onclick="createNewHabit()">➕ 建立新的习惯靶心</button>
+            <div id="habits-container">
+                <!-- JS 动态渲染习惯和脚本 -->
+            </div>
+        </div>
+
+        <!-- 模块二：戒断收益录入 -->
+        <div id="tab-benefits" class="panel">
+            <div class="habit-card" style="border-top-color: var(--macaron-blue);">
+                <div class="habit-title">🍬 存入小确幸与战利品</div>
+                <p style="font-size: 12px; line-height: 1.5; color: var(--text-sub); margin-top:0; margin-bottom: 15px;">选择你正在坚持的习惯，记录今天得到的哪怕一点点甜头。</p>
+                
+                <label style="font-size: 11px; color: #999; display:block; margin-bottom:6px; margin-left:2px;">归属于哪个习惯？</label>
+                <select id="benefit-habit-select">
+                    <!-- JS 动态渲染下拉菜单 -->
+                </select>
+
+                <label style="font-size: 11px; color: #999; display:block; margin-bottom:6px; margin-left:2px;">具体得到了什么好处？</label>
+                <textarea id="benefit-text" placeholder="例如：今天没吃零食，感觉身体很轻盈，没有负罪感！"></textarea>
+                
+                <button class="btn-submit" onclick="saveBenefit()">💌 存入我的收益罐</button>
+            </div>
+        </div>
+
+        <!-- 模块三：重塑日记 (树状总结) -->
+        <div id="tab-summary" class="panel">
+            <p style="font-size: 12px; color: var(--text-sub); margin-bottom: 20px;">在这里看到你建立的完整“行为树”和慢慢变好的痕迹。</p>
+            <div id="summary-container">
+                <!-- JS 动态渲染总结视图 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <div class="nav">
+        <div class="nav-item active" onclick="switchTab('scripts', this, '早安', '大脑是你的玩具，今天也要对自己喊话 🌻')">
+            <div class="nav-icon">🗣️</div>自我对话
+        </div>
+        <div class="nav-item" onclick="switchTab('benefits', this, '收益收集罐', '写下战胜习惯的奖赏，大脑会相信的 🍬')">
+            <div class="nav-icon">🎁</div>戒断收益
+        </div>
+        <div class="nav-item" onclick="switchTab('summary', this, '我的重塑日记', '回望来时路，你已经长成了参天大树 🌳')">
+            <div class="nav-icon">📖</div>全局总结
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 核心数据结构 (模拟数据库) ---
+    let appData = {
+        userName: "亲爱的自己",
+        habits:[
+            {
+                id: 1,
+                name: "成为轻盈健康的人 (减脂)",
+                color: "var(--macaron-green)",
+                scripts:[
+                    "我是一个口味挑剔的人，粗制滥造的零食配不上我的身体。",
+                    "我享受微微饥饿的感觉，那说明我的身体正在消耗脂肪，变得更紧致。"
+                ],
+                benefits:[
+                    { date: "3月28日", text: "早上照镜子发现下颌线变清晰了，好开心！" }
+                ],
+                checkins: 12 
+            },
+            {
+                id: 2,
+                name: "夺回注意力 (戒短视频)",
+                color: "var(--macaron-pink)",
+                scripts:[
+                    "我是一个绝不被算法吞噬的人，我的时间是用来深度研究和改变命运的。"
+                ],
+                benefits:[
+                    { date: "3月29日", text: "没有被碎片信息轰炸，花了1小时看书，内心异常宁静。" }
+                ],
+                checkins: 8
+            }
+        ]
+    };
+
+    // --- 页面初始化 ---
+    window.onload = () => {
+        document.getElementById('display-name').innerText = appData.userName;
+        renderHabits();
+        renderSummary();
+    };
+
+    // --- 1. 首页：渲染习惯和脚本 ---
+    function renderHabits() {
+        const container = document.getElementById('habits-container');
+        container.innerHTML = ''; 
+
+        if(appData.habits.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#ccc; font-size:13px; margin-top:40px;">暂无习惯靶心，点击上方按钮创建一个吧~</div>';
+            return;
+        }
+
+        appData.habits.forEach((habit, habitIndex) => {
+            let scriptsHtml = '';
+            habit.scripts.forEach((script, scriptIndex) => {
+                scriptsHtml += `
+                    <div class="script-item">
+                        <button class="btn-delete" style="position: absolute; right: 5px; top: 5px;" onclick="deleteScript(${habitIndex}, ${scriptIndex})" title="删除脚本">×</button>
+                        <div class="script-text">"${script}"</div>
+                        <button class="btn-checkin" onclick="playCheckinEffect(this, ${habitIndex})">✨ 我已大声对自己说完</button>
+                    </div>
+                `;
+            });
+
+            const card = document.createElement('div');
+            card.className = 'habit-card';
+            card.style.borderTopColor = habit.color;
+            card.innerHTML = `
+                <div class="habit-title">
+                    <span>🎯 ${habit.name}</span>
+                    <button class="btn-delete" onclick="deleteHabit(${habitIndex})" title="删除习惯及其所有内容">🗑️</button>
+                </div>
+                ${scriptsHtml}
+                <button class="btn-add-script" onclick="createNewScript(${habitIndex})">+ 为该习惯添加新脚本</button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // --- 删除逻辑 (温柔的告别) ---
+    function deleteHabit(habitIndex) {
+        const habitName = appData.habits[habitIndex].name;
+        if(confirm(`确定要和【${habitName}】这个习惯告别吗？\n（这会一并清除它包含的脚本和你的收益记录哦）`)) {
+            appData.habits.splice(habitIndex, 1);
+            renderHabits();
+            renderSummary();
+            renderBenefitSelect(); // 如果在收益页，也需要刷新下拉框
+        }
+    }
+
+    function deleteScript(habitIndex, scriptIndex) {
+        if(confirm("确定要删除这条自我定义脚本吗？")) {
+            appData.habits[habitIndex].scripts.splice(scriptIndex, 1);
+            renderHabits();
+            renderSummary();
+        }
+    }
+
+    function deleteBenefit(habitIndex, benefitIndex) {
+        if(confirm("确定要移除这条小确幸记录吗？")) {
+            appData.habits[habitIndex].benefits.splice(benefitIndex, 1);
+            renderSummary();
+        }
+    }
+
+    // --- 交互功能：修改名字、添加习惯、添加脚本 ---
+    function changeUserName() {
+        const newName = prompt("唤醒潜意识的名字是什么？(例如：坚定的老李)", appData.userName);
+        if(newName && newName.trim() !== '') {
+            appData.userName = newName;
+            document.getElementById('display-name').innerText = newName;
+        }
+    }
+
+    function createNewHabit() {
+        const habitName = prompt("你想建立/戒断什么习惯？\n(例如：早起 / 戒除熬夜)");
+        if(habitName && habitName.trim() !== '') {
+            const colors =['var(--macaron-blue)', 'var(--macaron-pink)', 'var(--macaron-green)', 'var(--macaron-yellow)'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            appData.habits.push({
+                id: Date.now(),
+                name: habitName,
+                color: randomColor, 
+                scripts: [],
+                benefits:[],
+                checkins: 0
+            });
+            renderHabits();
+            alert("🎯 习惯靶心已建立！现在去为它添加几颗自我暗示的子弹(脚本)吧。");
+        }
+    }
+
+    function createNewScript(habitIndex) {
+        const scriptText = prompt(`为【${appData.habits[habitIndex].name}】添加一段自我定义：\n(建议句式：我是一个...的人，因为...)`);
+        if(scriptText && scriptText.trim() !== '') {
+            appData.habits[habitIndex].scripts.push(scriptText);
+            renderHabits();
+            renderSummary();
+        }
+    }
+
+    // 打卡动效，并增加习惯的总打卡数
+    function playCheckinEffect(btn, habitIndex) {
+        btn.innerText = '✅ 潜意识对齐中...';
+        btn.style.opacity = '0.7';
+        appData.habits[habitIndex].checkins += 1; 
+        setTimeout(() => {
+            btn.innerText = '✨ 我已大声对自己说完';
+            btn.style.opacity = '1';
+        }, 1500);
+        renderSummary(); 
+    }
+
+    // --- 3. 收益页：渲染下拉框与保存逻辑 ---
+    function renderBenefitSelect() {
+        const select = document.getElementById('benefit-habit-select');
+        select.innerHTML = '';
+        if(appData.habits.length === 0) {
+            select.options.add(new Option("暂无习惯，请先去首页创建", -1));
+            return;
+        }
+        appData.habits.forEach((habit, index) => {
+            select.options.add(new Option(habit.name, index));
+        });
+    }
+
+    function saveBenefit() {
+        const select = document.getElementById('benefit-habit-select');
+        const textArea = document.getElementById('benefit-text');
+        
+        if(appData.habits.length === 0 || select.value == -1) return alert("请先去首页创建一个习惯靶心哦！");
+        if(textArea.value.trim() === '') return alert("写下具体的好处，哪怕是一点点心情的改变~");
+
+        const habitIndex = select.value;
+        const today = new Date();
+        const dateStr = `${today.getMonth()+1}月${today.getDate()}日`;
+
+        appData.habits[habitIndex].benefits.unshift({
+            date: dateStr,
+            text: textArea.value
+        });
+
+        alert("💌 存入成功！大脑已经记住了这份甜头。");
+        textArea.value = ''; 
+        renderSummary(); 
+    }
+
+    // --- 4. 总结页：渲染行为树和热力图 ---
+    function renderSummary() {
+        const container = document.getElementById('summary-container');
+        container.innerHTML = '';
+
+        if(appData.habits.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#ccc; font-size:13px; margin-top:40px;">空空如也，快去种下你的第一棵习惯树吧 🌱</div>';
+            return;
+        }
+
+        appData.habits.forEach((habit, habitIndex) => {
+            // 渲染脚本标签
+            let scriptsTags = '';
+            if(habit.scripts.length === 0) scriptsTags = '<span style="font-size:11px; color:#ccc;">暂无绑定的自我对话脚本</span>';
+            habit.scripts.forEach(s => {
+                const shortText = s.length > 10 ? s.substring(0, 10) + '...' : s;
+                scriptsTags += `<span class="summary-tag">"${shortText}"</span>`;
+            });
+
+            // 渲染收益时间轴
+            let benefitsHtml = '';
+            habit.benefits.forEach((b, benefitIndex) => {
+                benefitsHtml += `
+                    <div class="timeline-item">
+                        <div class="timeline-header">
+                            <span class="timeline-date">${b.date}</span>
+                            <button class="btn-delete" onclick="deleteBenefit(${habitIndex}, ${benefitIndex})" title="删除此记录">×</button>
+                        </div>
+                        <div class="timeline-text">${b.text}</div>
+                    </div>
+                `;
+            });
+            if(habit.benefits.length === 0) benefitsHtml = '<div style="font-size:11px; color:#ccc; padding-left:15px;">还没有记录收益哦，去收集罐写下你的战利品吧。</div>';
+
+            // 渲染热力图 (模拟28天)
+            let heatmapHtml = '<div class="heatmap">';
+            for(let i=0; i<28; i++) { 
+                const isActive = i < habit.checkins ? 'heat-active' : '';
+                heatmapHtml += `<div class="heat-box ${isActive}"></div>`;
+            }
+            heatmapHtml += '</div>';
+
+            // 拼接单个习惯的总结块
+            const box = document.createElement('div');
+            box.className = 'summary-box';
+            box.style.borderLeftColor = habit.color;
+            box.innerHTML = `
+                <div class="summary-habit-name">🎯 ${habit.name}</div>
+                <div style="margin-bottom: 12px;">${scriptsTags}</div>
+                
+                <div style="font-size: 11px; color: #aaa; margin: 15px 0 8px;">🌟 真实收益记录：</div>
+                ${benefitsHtml}
+                
+                <div style="font-size: 11px; color: #aaa; margin: 20px 0 6px;">🔥 潜意识对齐热力图：</div>
+                ${heatmapHtml}
+            `;
+            container.appendChild(box);
+        });
+    }
+
+    // --- 页面导航切换 ---
+    function switchTab(tabId, element, titlePrefix, subtitle) {
+        document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById('tab-' + tabId).classList.add('active');
+        element.classList.add('active');
+
+        const titleEl = document.getElementById('page-title');
+        if(tabId === 'scripts') {
+            titleEl.innerHTML = `${titlePrefix}，<span class="editable-name" onclick="changeUserName()" id="display-name">${appData.userName}</span>
+            <div class="header-sub">${subtitle}</div>`;
+        } else {
+            titleEl.innerHTML = `${titlePrefix}<div class="header-sub">${subtitle}</div>`;
+        }
+
+        if(tabId === 'benefits') {
+            renderBenefitSelect();
+        }
+    }
+</script>
+
+</body>
+</html>
